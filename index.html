@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no">
+<meta name="generator" content="Construct 3">
+<meta name="robots" content="noindex,nofollow">
+<base href="https://raw.githubusercontent.com/watermelonsqueaks/BasketRandom.github.io/main/">
+<title>Basket Random Unblocked</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}
+body{overscroll-behavior:none}
+#fb-root{display:none}
+#notSupportedWrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#111;color:#fff;font-family:Arial,sans-serif;text-align:center;z-index:10}
+#notSupportedTitle{font-size:24px}
+.notSupportedMessage{max-width:650px;line-height:1.5}
+.notSupportedMessage a{color:#8bc7ff}
+canvas{touch-action:none}
+</style>
+</head>
+<body>
+<div id="fb-root"></div>
+<noscript><div id="notSupportedWrap"><h2 id="notSupportedTitle">This content requires JavaScript</h2><p class="notSupportedMessage">JavaScript appears to be disabled. Please enable it to view this content.</p><p class="notSupportedMessage">This game was developed with Construct. <a href="https://www.construct.net/en">Build your own games</a></p></div></noscript>
+<script>
+(async function(){
+  "use strict";
+  const RAW="https://raw.githubusercontent.com/watermelonsqueaks/BasketRandom.github.io/main";
+  const $=s=>document.querySelector(s);
+  function addCode(code,label){
+    const s=document.createElement("script");
+    s.textContent=code+"\n//# sourceURL="+label;
+    document.body.appendChild(s);
+    s.remove();
+  }
+  async function getText(path){
+    const url=RAW+"/"+path;
+    const r=await fetch(url,{cache:"no-store"});
+    if(!r.ok) throw new Error("Could not fetch "+path+" (HTTP "+r.status+")");
+    return await r.text();
+  }
+  // Construct's runtime dynamically appends scripts with script.src. GitHub Raw
+  // serves JavaScript as text/plain, so fetch those scripts and execute their text.
+  const nativeCreate=document.createElement.bind(document);
+  const nativeAppend=Node.prototype.appendChild;
+  document.createElement=function(name,options){
+    const el=nativeCreate(name,options);
+    if(String(name).toLowerCase()==="script"){
+      let rawSrc="";
+      try{
+        Object.defineProperty(el,"src",{
+          configurable:true,
+          get(){return rawSrc;},
+          set(v){rawSrc=String(v);}
+        });
+      }catch(e){}
+      el.__rawScriptUrl=()=>rawSrc;
+    }
+    return el;
+  };
+  Node.prototype.appendChild=function(node){
+    if(node && node.tagName==="SCRIPT" && typeof node.__rawScriptUrl==="function" && node.__rawScriptUrl()){
+      const url=new URL(node.__rawScriptUrl(),document.baseURI).href;
+      (async()=>{
+        try{
+          const r=await fetch(url,{cache:"no-store"});
+          if(!r.ok) throw new Error("HTTP "+r.status+" loading "+url);
+          const code=await r.text();
+          node.textContent=code+"\n//# sourceURL="+url;
+          nativeAppend.call(node.parentNode||document.head,node);
+          queueMicrotask(()=>{if(typeof node.onload==="function")node.onload.call(node);});
+        }catch(err){
+          console.error("Script load failed:",url,err);
+          if(typeof node.onerror==="function")node.onerror.call(node,err);
+        }
+      })();
+      return node;
+    }
+    return nativeAppend.call(this,node);
+  };
+
+  try{
+    // CSS is fetched as text to avoid GitHub Raw's text/plain stylesheet MIME type.
+    const css=await getText("style.css");
+    const style=document.createElement("style");
+    style.textContent=css;
+    document.head.appendChild(style);
+
+    // Box2D glue expects its companion WASM to be resolved from the repository root.
+    window.Box2D=window.Box2D||{};
+    window.Box2D.locateFile=file=>RAW+"/"+file;
+    addCode(await getText("box2d.wasm.js"),RAW+"/box2d.wasm.js");
+
+    addCode(await getText("scripts/supportcheck.js"),RAW+"/scripts/supportcheck.js");
+    addCode(await getText("scripts/offlineclient.js"),RAW+"/scripts/offlineclient.js");
+
+    let main=await getText("scripts/main.f.js");
+    // Keep Construct's runtime and worker paths anchored to this repository,
+    // not to the host page or the temporary Blob URL.
+    main=main.replace('const e = document.currentScript.src;','const e = "'+RAW+'/scripts/main.f.js";');
+    main=main.replace('exportType: "html5"','baseUrl: "'+RAW+'/", exportType: "html5"');
+    addCode(main,RAW+"/scripts/main.f.js");
+
+    // This export disables service-worker registration; analytics are not needed to play.
+    console.info("Basket Random loaded from GitHub Raw.");
+  }catch(err){
+    console.error(err);
+    const box=document.createElement("div");
+    box.id="notSupportedWrap";
+    box.innerHTML="<h2 id=\"notSupportedTitle\">Game could not load</h2><p class=\"notSupportedMessage\"></p>";
+    box.querySelector("p").textContent=err.message||String(err);
+    document.body.appendChild(box);
+  }
+  window.addEventListener("keydown",function(e){
+    if([32,37,38,39,40].includes(e.keyCode)) e.preventDefault();
+  },false);
+})();
+</script>
+</body>
+</html>
