@@ -40,6 +40,45 @@ canvas{touch-action:none}
   }
   // Construct's runtime dynamically appends scripts with script.src. GitHub Raw
   // serves JavaScript as text/plain, so fetch those scripts and execute their text.
+  // The original game calls an ad SDK that is not present on this host.
+  // Replace only Construct's ShowAd action with a harmless resolved promise,
+  // so the remaining Play-button actions can continue.
+  function bypassUnavailableShowAd(code){
+    const signature=/(?:async\s+)?ShowAd\s*\([^)]*\)\s*\{/g;
+    let match, changed=0, output="", last=0;
+    while((match=signature.exec(code))){
+      const open=signature.lastIndex-1;
+      let depth=1, i=open+1, quote="", escaped=false, lineComment=false, blockComment=false;
+      for(;i<code.length && depth>0;i++){
+        const c=code[i], n=code[i+1];
+        if(lineComment){if(c==="\n") lineComment=false; continue;}
+        if(blockComment){if(c==="*" && n==="/"){blockComment=false;i++;} continue;}
+        if(quote){
+          if(escaped){escaped=false;continue;}
+          if(c==="\\"){escaped=true;continue;}
+          if(c===quote) quote="";
+          continue;
+        }
+        if(c==="/" && n==="/"){lineComment=true;i++;continue;}
+        if(c==="/" && n==="*"){blockComment=true;i++;continue;}
+        if(c==='"' || c==="'" || c==="`"){quote=c;continue;}
+        if(c==="{") depth++;
+        else if(c==="}") depth--;
+      }
+      if(depth!==0) continue;
+      output+=code.slice(last,open+1)+"return Promise.resolve();}";
+      last=i; changed++;
+      signature.lastIndex=i;
+    }
+    if(changed){
+      output+=code.slice(last);
+      console.info("Disabled unavailable ad action (ShowAd):",changed,"definition(s).");
+      return output;
+    }
+    console.warn("Could not locate the ShowAd function to bypass.");
+    return code;
+  }
+
   const nativeCreate=document.createElement.bind(document);
   const nativeAppend=Node.prototype.appendChild;
   document.createElement=function(name,options){
@@ -64,13 +103,16 @@ canvas{touch-action:none}
         try{
           const r=await fetch(url,{cache:"no-store"});
           if(!r.ok) throw new Error("HTTP "+r.status+" loading "+url);
-          const code=await r.text();
+          let code=await r.text();
+          if(url.includes("/scripts/c3runtime.js")) code=bypassUnavailableShowAd(code);
           node.textContent=code+"\n//# sourceURL="+url;
           nativeAppend.call(node.parentNode||document.head,node);
-          queueMicrotask(()=>{if(typeof node.onload==="function")node.onload.call(node);});
+          // The fetched code is inserted inline, so the browser will not emit
+          // the external-script load event that Construct expects.
+          queueMicrotask(()=>node.dispatchEvent(new Event("load")));
         }catch(err){
           console.error("Script load failed:",url,err);
-          if(typeof node.onerror==="function")node.onerror.call(node,err);
+          node.dispatchEvent(new Event("error"));
         }
       })();
       return node;
